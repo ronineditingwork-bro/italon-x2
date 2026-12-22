@@ -80,6 +80,7 @@ try {
  await until(()=>$('.cart-count').textContent==='2','add calculation');
  $('[data-remove="620110000263"]').click();await until(()=>$('.cart-count').textContent==='1','remove mosaic');
  await until(()=>!$('#download-quote').disabled,'quote ready');
+ assert.equal($('#send-order').disabled,false);
  $('#quote-customer').value='Проверка интерфейса';$('#quote-project').value='Терраса';
  $('#quote-form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
  await until(()=>!!downloaded,'PDF download');assert.equal(downloaded.type,'application/pdf');

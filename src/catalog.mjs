@@ -76,3 +76,19 @@ export function calculateArea(code, area, reserve = 10) {
   const packs = Math.max(p.minPacks, packsBeforeMinimum);
   return { ...lineFor(code, packs), areaRequested: area, reserve, target, minimumApplied: packs > packsBeforeMinimum };
 }
+
+// Windows обрезает длинные mailto-ссылки (около 2000 знаков), поэтому лишнее остаётся в PDF.
+export function orderMail(cart, { customer = '', project = '', note = '' }) {
+  const n = value => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 }).format(value).replace(/\s/g, ' ');
+  const rows = [
+    `Итого: ${n(cart.totalKopecks / 100)} руб.`,
+    ...cart.lines.map(l => `${l.code}: ${n(l.packs)} ${l.product.orderUnit}${l.product.boxed ? ` (${n(l.quantity)} ${l.product.unit})` : ''}`),
+    ...[['Получатель', customer], ['Объект', project], ['Комментарий', note]].filter(([, v]) => v.trim()).map(([k, v]) => `${k}: ${v.trim()}`),
+  ];
+  const href = body => `mailto:italon@amanagroup.org?subject=${encodeURIComponent('Заявка с italon-x2.ru')}&body=${encodeURIComponent(body.join('\r\n'))}`;
+  const rest = 'Полный список в приложенном PDF.';
+  let count = rows.length;
+  while (count && href(count < rows.length ? [...rows.slice(0, count), rest] : rows).length > 1900) count--;
+  const complete = count === rows.length;
+  return { href: href(complete ? rows : [...rows.slice(0, count), rest]), complete };
+}

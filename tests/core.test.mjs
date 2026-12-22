@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { products,productMap,calculateCart,calculateArea,lineFor } from '../src/catalog.mjs';
+import { products,productMap,calculateCart, orderMail,calculateArea,lineFor } from '../src/catalog.mjs';
 import { handleApi } from '../worker/api.mjs';
 import { localDatabase } from '../scripts/sqlite-adapter.mjs';
 
@@ -47,4 +47,17 @@ test('cart API persists, isolates visitors, rejects stale writes and ignores for
   const hostile=await handleApi(new Request(origin+'/api/cart',{method:'PUT',headers:{Cookie:cookie,Origin:'https://example.com','Content-Type':'application/json'},body:'{"version":1,"items":[]}'}),{DB});assert.equal(hostile.status,403);
   const cleared=await put({version:1,items:[]});assert.equal(cleared.status,200);assert.equal((await cleared.json()).totalKopecks,0);
  } finally {close();}
+});
+test('order email lists every line and marks an order that does not fit', () => {
+  const orderable = products.filter(p => p.canOrder);
+  const cartOf = count => calculateCart(orderable.slice(0, count).map(p => ({ code: p.code, packs: p.minPacks })));
+  const small = orderMail(cartOf(2), { customer: 'Иван & Ко', note: 'Тест' });
+  const body = new URL(small.href).searchParams.get('body');
+  assert.equal(small.complete, true);
+  for (const p of orderable.slice(0, 2)) assert.ok(body.includes(p.code));
+  assert.ok(body.includes('Иван & Ко') && body.includes('Комментарий: Тест'));
+  const large = orderMail(cartOf(40), { note: 'я'.repeat(500) });
+  assert.equal(large.complete, false);
+  assert.ok(large.href.length <= 1900);
+  assert.match(new URL(large.href).searchParams.get('body'), /Полный список в приложенном PDF/);
 });

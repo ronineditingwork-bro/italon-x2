@@ -1,4 +1,4 @@
-import { products, productMap, priceInfo, calculateArea, calculateCart, MAX_PACKS } from './catalog.mjs';
+import { products, productMap, priceInfo, calculateArea, calculateCart, orderMail, MAX_PACKS } from './catalog.mjs';
 import { collections, collectionMap, layingMethods, outdoorSpaces } from './scenes.mjs';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -114,7 +114,7 @@ function openDetail(code) {
 function showCartError(message) { $('#cart-error').hidden=false;$('#cart-error span').textContent=message; }
 function setExportState() {
   const unavailable=!cartLoaded||!cart.lines.length||pending>0||!!unsaved||exporting;
-  $('#download-quote').disabled=unavailable;
+  $('#download-quote').disabled=unavailable;$('#send-order').disabled=unavailable;
   $('#cart-status').textContent=pending?'Сохраняем корзину…':unsaved?'Есть несохранённые изменения.':cartLoaded?'Корзина сохранена.': $('#cart-error').hidden?'Загружаем корзину…':'Корзина временно недоступна.';
 }
 async function ensureCart(force=false) {
@@ -231,6 +231,11 @@ $('#quote-form').addEventListener('submit',async event=>{
     download(quote.bytes,quote.filename,'application/pdf');toast('Коммерческое предложение готово');
   }catch(e){showCartError(e.message||'Не удалось сформировать PDF. Корзина сохранена.');}
   finally{exporting=false;$('#download-quote').textContent='Скачать КП в PDF';setExportState();}
+});
+$('#send-order').addEventListener('click',()=>{
+  const mail=orderMail(cart,{customer:$('#quote-customer').value,project:$('#quote-project').value,note:$('#quote-note').value});
+  toast(mail.complete?'Проверьте письмо и нажмите «Отправить» в почте':'Заявка большая: скачайте КП и приложите PDF к письму');
+  window.location.href=mail.href;
 });
 rebuildFilters();renderSpaces();renderCollections();renderProducts();updateCalc();renderCart();ensureCart().catch(()=>{});
 
