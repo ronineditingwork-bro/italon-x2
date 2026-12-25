@@ -227,6 +227,9 @@
 }
 @media (min-width: 761px) { .lab:has(.lab__panel:not(.is-folded)) .lab__gallery { right: calc(var(--l-edge) + 352px); } }
 @media (max-height: 560px) and (min-width: 761px) { .lab__lead { display: none; } .lab__hero h1 { font-size: 48px; } .lab__gallery-head p { display: none; } }
+/* невысокий телефон: без описания, иначе «Выберите материал» перекрывает кнопку «Начать исследование» */
+@media (max-width: 760px) and (max-height: 720px) { .lab__lead { display: none; } .lab-cta { margin-top: 16px; } }
+@media (max-width: 760px) and (max-height: 620px) { .lab__hero h1 { font-size: 34px; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .lab *, .lab *::before, .lab *::after { transition: none !important; animation: none !important; } }
 
 /* раздел «Слэбы 120×278» */

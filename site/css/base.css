@@ -111,7 +111,13 @@ address { font-style: normal; }
 }
 .cart-count.is-filled { transform: scale(1); }
 .menu-btn { display: none; }
-@media (max-width: 74.99rem) {
+/* 11 разделов меню: на ноутбуках ставим плотнее, уже 1300 px — кнопка меню, иначе корзина уходит за край */
+@media (min-width: 81.25rem) and (max-width: 93.74rem) {
+  .site-header__inner { grid-template-columns: auto 1fr auto; gap: var(--s-4); }
+  .site-nav { justify-content: center; gap: clamp(.75rem, 4.6vw - 3rem, 1.25rem); }
+  .site-nav a { font-size: .875rem; }
+}
+@media (max-width: 81.24rem) {
   .site-header__inner { grid-template-columns: auto 1fr; }
   .site-nav { display: none; }
   .menu-btn { display: inline-grid; }
