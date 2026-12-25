@@ -3,5 +3,8 @@ private-data
 data
 backups
 source
+public
+public.new
+public.old
 *.zip
 *.tar.gz

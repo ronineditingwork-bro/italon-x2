@@ -16,6 +16,20 @@ APP=/opt/italon-x2
 
 [ "$(id -u)" = 0 ] || { echo "Запустите от root (sudo -i)"; exit 1; }
 
+echo "==> 0/6 Место на диске"
+# Удаляется только то, что скрипт сам создаёт заново: кэш и старые образы сборок, прошлая сборка, архив исходников, журналы.
+# Работающий сайт, корзины (том cart_data) и сертификаты не трогаются.
+free_mb() { df --output=avail -m /opt | tail -n 1 | tr -d ' '; }
+echo "Свободно до чистки: $(free_mb) МБ"
+rm -rf "$SRC/.hosting-runtime" "$SRC/node_modules" "$APP/source" "$APP/public.new"
+if command -v docker >/dev/null; then docker builder prune -af >/dev/null 2>&1 || true; docker image prune -f >/dev/null 2>&1 || true; fi
+apt-get clean || true
+journalctl --vacuum-size=50M >/dev/null 2>&1 || true
+# старые исходники скачаются заново: вместе с ними новые могут не поместиться
+if [ "$(free_mb)" -lt 3500 ]; then rm -rf "$SRC"; fi
+echo "Свободно после чистки: $(free_mb) МБ"
+if [ "$(free_mb)" -lt 2300 ]; then echo "Мало места: нужно хотя бы 2300 МБ. Больше всего занимают:"; du -xm -d2 / 2>/dev/null | sort -rn | head -n 12; exit 1; fi
+
 echo "==> 1/6 Swap (на сервере 1 ГБ памяти — без него сборка может упасть)"
 if ! swapon --show | grep -q .; then
   fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048
@@ -45,15 +59,17 @@ fi
 git -C "$SRC" log -1 --oneline
 
 echo "==> 4/6 Сборка (в контейнере Node 24; на сервер Node ставить не нужно)"
-docker run --rm -v "$SRC":/src -w /src node:24-bookworm-slim bash -c \
+docker run --rm -e HOSTING_SLIM=1 -v "$SRC":/src -w /src node:24-bookworm-slim bash -c \
   'apt-get update -qq && apt-get install -y -qq git >/dev/null && git config --global --add safe.directory /src && npm ci --no-audit --no-fund --loglevel=error && npm run build'
 
 echo "==> 5/6 Выкладка в $APP"
 mkdir -p "$APP"
+# Папка сайта: новая готовится рядом (файлы — жёсткие ссылки, места не занимает) и подменяет старую целиком
+cp -al "$SRC/.hosting-runtime/release/public" "$APP/public.new"
 # .env и тома Docker не трогаем
-rsync -a --delete --exclude='.env' --exclude='.deployed-commit' --exclude='.attempted-commit' "$SRC/.hosting-runtime/release/" "$APP/" 2>/dev/null || {
+rsync -a --delete --exclude='.env' --exclude='.deployed-commit' --exclude='.attempted-commit' --exclude='/public' --exclude='/public.new' --exclude='/public.old' "$SRC/.hosting-runtime/release/" "$APP/" 2>/dev/null || {
   apt-get install -y -qq rsync >/dev/null
-  rsync -a --delete --exclude='.env' --exclude='.deployed-commit' --exclude='.attempted-commit' "$SRC/.hosting-runtime/release/" "$APP/"
+  rsync -a --delete --exclude='.env' --exclude='.deployed-commit' --exclude='.attempted-commit' --exclude='/public' --exclude='/public.new' --exclude='/public.old' "$SRC/.hosting-runtime/release/" "$APP/"
 }
 if [ ! -f "$APP/.env" ]; then
   printf 'DOMAIN=%s\nTLS_EMAIL=%s\n' "$DOMAIN" "$TLS_EMAIL" > "$APP/.env"
@@ -62,14 +78,17 @@ fi
 echo "==> 6/6 Запуск"
 cd "$APP"
 docker compose config --quiet
-docker compose up -d --build
+docker compose build app
+rm -rf public.old; if [ -d public ]; then mv public public.old; fi; mv public.new public
+docker compose up -d --force-recreate --no-deps app
+docker compose up -d
 ok=0
 for i in $(seq 1 30); do
   if docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/healthz').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)}).catch(()=>process.exit(1))" </dev/null 2>/dev/null; then ok=1; break; fi
   sleep 2
 done
 docker compose ps </dev/null
-if [ "$ok" = 1 ]; then echo "OK: приложение отвечает."; else echo "Приложение не отвечает:"; docker compose logs --tail=40 app; exit 1; fi
+if [ "$ok" = 1 ]; then echo "OK: приложение отвечает."; rm -rf public.old; docker image prune -f >/dev/null 2>&1 || true; else echo "Приложение не отвечает:"; docker compose logs --tail=40 app; exit 1; fi
 
 echo "==> Автообновление (раз в 5 минут проверяет GitHub и сам обновляет сайт)"
 git -C "$SRC" rev-parse HEAD > "$APP/.deployed-commit"

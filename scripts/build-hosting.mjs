@@ -10,7 +10,10 @@ await rm(output, { recursive: true, force: true });
 await mkdir(resolve(output, 'server'), { recursive: true });
 // сайт (site/ → public/: страницы, assets, data/catalog.json) собирается перед копированием
 await import('./build-site.mjs');
-await cp(resolve(root, 'public'), resolve(output, 'public'), { recursive: true, filter: source => !source.endsWith('.site-manifest.json') });
+// SLIM — сборка на самом сервере: диск маленький, поэтому фото не копируются (жёсткие ссылки), а архив исходников не кладётся
+const slim = process.env.HOSTING_SLIM === '1', media = resolve(root, 'public/media');
+await cp(resolve(root, 'public'), resolve(output, 'public'), { recursive: true, filter: source => !source.endsWith('.site-manifest.json') && !(slim && source === media) });
+if (slim) execFileSync('cp', ['-al', media, resolve(output, 'public/media')]);
 await build({ entryPoints: [resolve(root, 'hosting/api-entry.mjs')], outfile: resolve(output, 'server/api.mjs'),
   bundle: true, format: 'esm', platform: 'node', target: 'node24', minify: true, legalComments: 'linked' });
 for (const name of ['server.mjs', 'database.mjs', 'import-carts.mjs', 'backup.mjs']) {
@@ -21,8 +24,8 @@ for (const name of ['Dockerfile', 'compose.yaml', 'Caddyfile', '.env.example', '
 }
 await cp(resolve(root, 'drizzle'), resolve(output, 'drizzle'), { recursive: true });
 await cp(resolve(root, 'hosting/TRANSFER.md'), resolve(output, 'TRANSFER.md'));
-const sourceFiles = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString().split('\0').filter(Boolean);
-const newFiles = execFileSync('git', ['ls-files', '--others', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(name =>
+const sourceFiles = slim ? [] : execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString().split('\0').filter(Boolean);
+const newFiles = slim ? [] : execFileSync('git', ['ls-files', '--others', '--exclude-standard', '-z'], { cwd: root }).toString().split('\0').filter(name =>
   name.startsWith('hosting/') || ['scripts/build-hosting.mjs', 'tests/hosting.test.mjs'].includes(name));
 for (const name of [...new Set([...sourceFiles, ...newFiles])]) {
   const destination = resolve(output, 'source', name);

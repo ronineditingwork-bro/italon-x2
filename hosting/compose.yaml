@@ -10,6 +10,7 @@ services:
       TELEGRAM_API_BASE: ${TELEGRAM_API_BASE:-}
     volumes:
       - cart_data:/data
+      - ./public:/app/public:ro
     expose:
       - "3000"
     read_only: true
