@@ -1,4 +1,4 @@
-"""Кадры shiba.py → листы 8×6 для сайта: python3 pack.py out/ ../../public/media/winter (a.webp, b.webp — компьютер; a-s.webp, b-s.webp — телефон)."""
+"""Кадры puppet.py → листы 8×6 для сайта: python3 pack.py out/ ../../public/media/winter (a.webp, b.webp — компьютер; a-s.webp, b-s.webp — телефон)."""
 import sys
 from PIL import Image
 src, dst = sys.argv[1:3]

@@ -1,10 +1,10 @@
-// Новогоднее настроение: снег и два щенка сиба-ину (рыжий и чёрный): бегают, прыгают, танцуют и кидаются снежками.
-// Кадры — листы 8×6 в /media/winter, рендер в Blender: scripts/winter/shiba.py.
+// Новогоднее настроение: снег и сиба-ину Биги и Беня: бегают, прыгают, танцуют и кидаются снежками.
+// Кадры — листы 8×6 в /media/winter, оживлены из двух рисунков: scripts/winter/puppet.py.
 // Холст поверх страницы не ловит клики. Кнопка-снежинка выключает анимацию (запоминается в localStorage).
 // Сезон — с 15 декабря по 14 января (каждый год сам). При reduced-motion остаётся только полоса с отсчётом, во время самой игры X2 слой прячется.
 const KEY = 'italon-winter-off';
 const G = 900;                 // «гравитация» снежка и прыжка, px/с²
-// [первый кадр, число кадров, кадров в секунду] — порядок задан в scripts/winter/shiba.py
+// [первый кадр, число кадров, кадров в секунду] — порядок задан в scripts/winter/puppet.py
 const ANIM = { run: [0, 10, 15], throw: [10, 8, 13], hit: [18, 8, 7], jump: [26, 4, 0], laugh: [30, 8, 11], dance: [38, 10, 11] };
 const RELEASE = 5;              // кадр броска, с которого снежок уже летит
 const GROUND = 0.3 / 3.9;       // высота земли над низом кадра
@@ -77,14 +77,14 @@ function start() {
   resize(); addEventListener('resize', resize);
 
   const small = Math.min(W, H) < 700;
-  const cell = small ? 112 : 172;        // сторона кадра на экране; сам щенок — около 2/3
+  const cell = small ? 124 : 192;        // сторона кадра на экране; сама собачка — около 2/3
   const sheets = ['a', 'b'].map(n => { const img = new Image(); img.src = `${document.documentElement.dataset.root || './'}media/winter/${n}${small ? '-s' : ''}.webp`; return img; });
   const rnd = (a, b) => a + Math.random() * (b - a);
   const flakes = Array.from({ length: small ? 35 : 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: rnd(1, 3.2), v: rnd(18, 48), p: rnd(0, 6) }));
   // выбегают из-за краёв экрана навстречу друг другу
   const dogs = [0, 1].map(i => ({ x: i ? W + cell / 2 : -cell / 2, y: 0, vy: 0, dir: i ? -1 : 1, speed: (small ? 110 : 200) * (i ? 1.12 : 1), act: 'run', t: i * 0.3, left: rnd(1.5, 2.5), thrown: false }));
   const balls = [], puffs = [];
-  let lift = 0;                          // панели внизу (цена и меню Lab на телефоне, cookie): щенки бегают над ними
+  let lift = 0;                          // панели внизу (цена и меню Lab на телефоне, cookie): собаки бегают над ними
   const ground = () => H - 4 - lift;
   const set = (m, act, left) => { m.act = act; m.t = 0; m.left = left; m.thrown = false; };
   const face = (m, o) => { m.dir = Math.sign(o.x - m.x) || 1; };
@@ -145,7 +145,7 @@ function start() {
     const f = first + (m.act === 'jump' ? (m.left < 1 ? 3 : m.t <= 0.12 ? 0 : m.vy > 0 ? 1 : 2) : m.act === 'throw' || m.act === 'hit' ? Math.min(count - 1, Math.floor(m.t * fps)) : Math.floor(m.t * fps) % count);
     const near = Math.max(0.35, 1 - m.y / (cell * 1.5));                      // тень тает в прыжке
     ctx.fillStyle = `rgba(40,60,85,${0.16 * near})`; ctx.beginPath(); ctx.ellipse(m.x, ground() - 2, cell * 0.27 * near, cell * 0.03 * near, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(m.x, ground() - m.y + cell * GROUND); ctx.scale(m.dir, 1);   // в кадрах щенки смотрят вправо
+    ctx.save(); ctx.translate(m.x, ground() - m.y + cell * GROUND); ctx.scale(m.dir, 1);   // в кадрах собаки смотрят вправо
     ctx.drawImage(img, f % 8 * s, Math.floor(f / 8) * s, s, s, -cell / 2, -cell, cell, cell);
     ctx.restore();
   };
