@@ -83,8 +83,8 @@ if (['home', 'collections', 'x2', 'inspiration'].includes(html.dataset.page)) {
   import('./motion.mjs').then(({ init }) => init({ preview: html.dataset.preview === 'motion' }))
     .catch(error => console.warn('Optional editorial animation disabled:', error));
 }
-// новогодний снег и снеговики (15 декабря — 14 января); не на страницах со своей графикой
-if (!reducedMotion() && !['lab', 'outdoor', 'pool', 'x2-game'].includes(html.dataset.page)) {
+// новогодний снег и снеговики на всех страницах (15 декабря — 14 января)
+if (!reducedMotion()) {
   import('./winter.mjs').then(({ init, inSeason }) => { if (inSeason()) init(); }).catch(error => console.warn('Winter layer disabled:', error));
 }
 // восстановление из bfcache: закрыть открытые диалоги-оверлеи

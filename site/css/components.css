@@ -306,4 +306,8 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 .winter-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .winter-toggle[aria-pressed="false"] { color: var(--text-2); }
 @media (max-width: 47.99rem) { body:has(.pdp-bar.is-shown) .winter-toggle { bottom: 5.5rem; } }
+/* MATERIAL LAB: внизу вкладки и образцы — кнопка в шапке, слева от корзины; в открытом каталоге её нет */
+.lab-body .winter-toggle { left: auto; right: 4.25rem; top: calc(env(safe-area-inset-top, 0px) + .75rem); bottom: auto; background: rgba(12, 12, 14, .6); border-color: rgba(255, 255, 255, .18); color: #bfe0f7; }
+@media (min-width: 47.51rem) { .lab-body .winter-toggle { right: 6.5rem; } }
+.lab-body:has(.lab-cat:not([hidden])) .winter-toggle { display: none; }
 @media print { .winter-layer, .winter-toggle { display: none; } }
