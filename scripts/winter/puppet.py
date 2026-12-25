@@ -12,6 +12,16 @@ INK, ORANGE, ICE = (92, 32, 20), (255, 158, 44), (150, 186, 210)
 def load(p):                          # вокруг рисунка остался почти невидимый ореол — срезаем
     m = Image.open(p).convert('RGBA'); m.putalpha(m.getchannel('A').point(lambda v: 255 if v > 140 else 0)); return m
 def spiral(d, x, y, r): d.line([(x + r * t / 40 * cos(t / 40 * 4.4 * pi), y + r * t / 40 * sin(t / 40 * 4.4 * pi)) for t in range(41)], fill=INK, width=8, joint='curve')
+def santa(m, x, y, tilt):             # колпак поверх макушки (x, y); дальше он движется вместе с головой
+    c, k = cos(radians(tilt)), sin(radians(tilt)); at = lambda px, py: (x + px * c - py * k, y + px * k + py * c); d = ImageDraw.Draw(m)
+    def curve(*q):
+        out = []
+        for a, b, e in zip(q[::2], q[1::2], q[2::2]): out += [tuple((1 - t) ** 2 * a[i] + 2 * t * (1 - t) * b[i] + t * t * e[i] for i in (0, 1)) for t in (j / 14 for j in range(15))]
+        return [at(*v) for v in out]
+    def dot(px, py, r, f): u, v = at(px, py); d.ellipse((u - r, v - r, u + r, v + r), fill=f)
+    cone = curve((92, 0), (74, -128), (-14, -142), (-104, -150), (-132, -70), (-96, -96), (-74, -78), (-86, -40), (-92, 0)); d.polygon(cone, fill=(222, 38, 44)); d.line(cone + cone[:2], fill=INK, width=14, joint='curve')
+    d.line(curve((-20, -104), (-58, -108), (-76, -78)), fill=INK, width=8, joint='curve'); dot(-134, -62, 37, INK); dot(-134, -62, 25, (255, 252, 246))
+    band = [(t, -10 + 10 * (t / 96) ** 2) for t in range(-96, 97, 4)]; [dot(*v, 34, INK) for v in band]; [dot(*v, 22, (255, 252, 246)) for v in band]; return m
 bigi, benya = load(bigi_png), load(benya_png)
 
 # лица: у Биги глаза всегда смеются, у Бени открыты; недостающее дорисовано поверх
@@ -30,7 +40,7 @@ def bigi_stand():
     body = flip(benya); ImageDraw.Draw(body).polygon([(420, 0), (836, 0), (836, 468), (735, 476), (655, 505), (505, 495), (472, 474), (448, 440), (420, 430)], fill=(0, 0, 0, 0))
     k = Image.new('L', bigi.size); ImageDraw.Draw(k).polygon([(100, 100), (650, 100), (650, 440), (560, 508), (552, 548), (518, 606), (446, 616), (380, 610), (318, 590), (290, 562), (252, 548), (150, 500)], fill=255)
     h = Image.new('RGBA', bigi.size); h.paste(bigi, mask=Image.fromarray(np.minimum(np.array(k), np.array(bigi.getchannel('A'))))); s = .97
-    h = h.resize((round(700 * s), round(1024 * s)), Image.LANCZOS); body.alpha_composite(h, (round(602 - 425 * s), round(528 - 575 * s)) if 528 > 575 * s else (round(602 - 425 * s), 0), (0, max(0, round(575 * s - 528)))); return body
+    h = h.resize((round(700 * s), round(1024 * s)), Image.LANCZOS); body.alpha_composite(h, (round(610 - 425 * s), round(528 - 575 * s)) if 528 > 575 * s else (round(610 - 425 * s), 0), (0, max(0, round(575 * s - 528)))); return body
 
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 class Puppet:
@@ -40,7 +50,7 @@ class Puppet:
         if sit:
             s.head = 1 - step(520, 630, y); s.neck = (425, 590); s.tail = (1 - step(150, 240, x)) * step(540, 575, y) * (1 - step(770, 800, y)); s.root = (215, 650); s.hip = (390, 900); s.legs = {}; z = np.zeros(len(x))
         else:
-            top = y < 470; s.head = np.where(top, x > 352, (1 - step(470, 580, y)) * step(380, 425, x)); s.neck = (600, 500); s.tail = np.where(top, x <= 352, (1 - step(490, 560, y)) * (1 - step(335, 380, x))); s.root = (235, 520); s.hip = (225, 680); s.legs = {}; z = np.full(len(x), 2.); z[s.tail > .3] = 1; front = 592 + .13 * np.clip(y - 730, 0, 200); back = 311 - .2 * np.clip(y - 690, 0, 100); belly = 682 + (x - 320) * .38      # границы между лапами и линия живота
+            top = y < 470; s.head = np.where(top, x > 356, (1 - step(470, 580, y)) * step(380, 425, x)); s.neck = (600, 500); s.tail = np.where(top, x <= 356, (1 - step(490, 560, y)) * (1 - step(335, 380, x))); s.root = (235, 520); s.hip = (225, 680); s.legs = {}; z = np.full(len(x), 2.); z[s.tail > .3] = 1; front = 592 + .13 * np.clip(y - 730, 0, 200); back = 311 - .2 * np.clip(y - 690, 0, 100); belly = 682 + (x - 320) * .38      # границы между лапами и линия живота
             for n, x0, x1, hip, knee, order in (('HF', back, 440, (365, 705), (356, 800), 0), ('FF', front, 760, (655, 680), (665, 800), 0), ('HN', 90, back, (230, 670), (190, 795), 3), ('FN', 462, front, (527, 680), (520, 805), 3)):
                 soft = step(x0 - 45, x0 + 15, x) * (1 - step(x1 - 15, x1 + 45, x)); hard = (x >= x0) & (x < x1); k = step(725, 760, y)
                 w = step(belly + 4, belly + 75, y) * hard if n == 'HF' else step(600, 750, y) * (soft * (1 - k) + hard * k); s.legs[n] = (w, step(-45, 45, y - knee[1]) * hard, hip, knee); z[(w > .5) & hard] = order
@@ -79,8 +89,10 @@ def laugh(t):
     a = t * T; return dict(sx=1 - .025 * sin(2 * a), sy=1 + .04 * sin(2 * a), head=7 * sin(a), nod=(0, -9 * sin(2 * a)), tail=16 * sin(2 * a), FN=(26 * max(0, sin(a)), -30 * max(0, sin(a))))
 def dance(t):                         # скачет на задних и машет передними
     a = t * T; s = sin(a); return dict(pitch=-50 + 5 * s, head=9 * s, air=46 * abs(s), sy=1 + .04 * cos(2 * a), tail=16 * sin(2 * a), FN=(30 + 30 * s, 12), FF=(38 - 30 * s, 12), HN=(14 * s, 0), HF=(-14 * s, 0))
-sit, stand = Puppet(bigi, True), Puppet(bigi_stand(), False); usual, happy, dizzy = Puppet(flip(benya), False), Puppet(flip(benya_face('happy')), False), Puppet(flip(benya_face('dizzy')), False)
-CAST = {'a': {hit: Puppet(bigi_dizzy, True), laugh: sit, None: stand}, 'b': {hit: dizzy, laugh: happy, dance: happy, None: usual}}
+on_sit = lambda m: santa(m.copy(), 350, 232, -10)
+on_benya = lambda m: santa(flip(m), 590, 214, 8)
+sit, stand = Puppet(on_sit(bigi), True), Puppet(santa(bigi_stand(), 537, 194, -10), False); usual, happy, dizzy = (Puppet(on_benya(m), False) for m in (benya, benya_face('happy'), benya_face('dizzy')))
+CAST = {'a': {hit: Puppet(on_sit(bigi_dizzy), True), laugh: sit, None: stand}, 'b': {hit: dizzy, laugh: happy, dance: happy, None: usual}}
 def play(who):
     i = 0
     for f, n in ((run, 10), (throw, 8), (hit, 8), (jump, 4), (laugh, 8), (dance, 10)):
