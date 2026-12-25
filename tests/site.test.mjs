@@ -135,6 +135,10 @@ test('SEO: канонический адрес, Open Graph и микроразм
 });
 
 test('новогодний слой включается только с 15 декабря по 14 января', async () => {
-  const { inSeason } = await import('../site/js/winter.mjs');
+  const { inSeason, countdown } = await import('../site/js/winter.mjs');
   for (const [m, d, on] of [[11, 14, false], [11, 15, true], [11, 31, true], [0, 1, true], [0, 14, true], [0, 15, false], [6, 1, false]]) assert.equal(inSeason(new Date(2027, m, d)), on, `${d}.${m + 1}`);
+  assert.deepEqual(countdown(new Date(2026, 11, 25, 18, 29, 30)), { year: 2027, done: false, parts: [6, 5, 30, 30] });
+  assert.deepEqual(countdown(new Date(2026, 11, 31, 23, 59, 59)).parts, [0, 0, 0, 1]);
+  assert.deepEqual(countdown(new Date(2027, 0, 1)), { year: 2027, done: true });
+  assert.equal(countdown(new Date(2027, 11, 15)).year, 2028);
 });

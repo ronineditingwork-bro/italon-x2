@@ -1,7 +1,7 @@
 // Новогоднее настроение: снег и два 3D-снеговика, Пухлик и Длинный: бегают, прыгают, танцуют и кидаются снежками.
 // Кадры — листы 8×6 в /media/winter, рендер из модели Blender: scripts/winter.
 // Холст поверх страницы не ловит клики. Кнопка-снежинка выключает анимацию (запоминается в localStorage).
-// Сезон — с 15 декабря по 14 января (каждый год сам). При reduced-motion слой не грузится, во время самой игры X2 — прячется.
+// Сезон — с 15 декабря по 14 января (каждый год сам). При reduced-motion остаётся только полоса с отсчётом, во время самой игры X2 слой прячется.
 const KEY = 'italon-winter-off';
 const G = 900;                 // «гравитация» снежка и прыжка, px/с²
 // [первый кадр, число кадров, кадров в секунду] — порядок задан в scripts/winter/render.py
@@ -13,7 +13,38 @@ export function inSeason(d = new Date()) {
   return (d.getMonth() === 11 && d.getDate() >= 15) || (d.getMonth() === 0 && d.getDate() <= 14);
 }
 
-export function init() {
+/** Сколько осталось до ближайшего Нового года по часам посетителя; с 1 по 14 января — сам наступивший год (done). */
+export function countdown(now = new Date()) {
+  if (now.getMonth() === 0 && now.getDate() <= 14) return { year: now.getFullYear(), done: true };
+  const year = now.getFullYear() + 1, s = Math.max(0, Math.ceil((new Date(year, 0, 1) - now) / 1000));
+  return { year, done: false, parts: [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60] };
+}
+
+const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+const UNITS = [['день', 'дня', 'дней'], ['час', 'часа', 'часов'], ['минута', 'минуты', 'минут'], ['секунда', 'секунды', 'секунд']];
+
+/** Полоса над шапкой: год и обратный отсчёт. В MATERIAL LAB (во весь экран) обычной шапки нет — нет и полосы. */
+function yearBar() {
+  const header = document.querySelector('body:not(.lab-body) .site-header'); if (!header) return;
+  const bar = document.createElement('div'); bar.className = 'year-bar'; header.before(bar);
+  let shown = '', timer = 0;
+  const tick = () => {
+    const c = countdown(), mode = c.year + String(c.done);
+    if (mode !== shown) {                // первый показ и сама полночь
+      shown = mode;
+      const img = `<img src="${document.documentElement.dataset.root || './'}media/winter/${c.year}.webp" width="519" height="206" alt="${c.year}">`;
+      bar.innerHTML = c.done ? `<span>С Новым</span>${img}<span>годом!</span>`
+        : `<span>До Нового года</span>${img}<span class="year-bar__time" role="timer">${UNITS.map(() => '<span><b></b> <i></i></span>').join('')}</span>`;
+    }
+    if (c.done) return clearInterval(timer);
+    bar.querySelectorAll('.year-bar__time > span').forEach((el, i) => { el.firstChild.textContent = i ? String(c.parts[i]).padStart(2, '0') : c.parts[i]; el.lastChild.textContent = plural(c.parts[i], ...UNITS[i]); });
+  };
+  timer = setInterval(tick, 1000); tick();
+}
+
+export function init({ animate = true } = {}) {
+  yearBar();
+  if (!animate) return;
   let off = false; try { off = localStorage.getItem(KEY) === '1'; } catch { /* приватный режим — снег включён */ }
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'winter-toggle';
@@ -35,9 +66,10 @@ function start() {
   canvas.className = 'winter-layer'; canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
   const ctx = canvas.getContext('2d');
+  const heavy = ['lab', 'outdoor', 'pool'].includes(document.documentElement.dataset.page);   // там своя тяжёлая графика: слой легче и реже
   let W = 0, H = 0, raf = 0, last = performance.now();
   const resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, heavy ? 1.5 : 2);
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -131,6 +163,7 @@ function start() {
   };
 
   const frame = now => {
+    if (heavy && now - last < 30) { raf = requestAnimationFrame(frame); return; }
     step(Math.min(0.05, (now - last) / 1000)); last = now;   // после паузы вкладки — без скачка
     draw(); raf = requestAnimationFrame(frame);
   };
