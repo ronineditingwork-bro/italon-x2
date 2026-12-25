@@ -133,3 +133,8 @@ test('SEO: канонический адрес, Open Graph и микроразм
   assert.match(await page('public/collections/x2-aura/index.html'), /itemtype="https:\/\/schema\.org\/BreadcrumbList"/);
   assert.doesNotMatch(await page('public/404.html'), /rel="canonical"|ld\+json/);
 });
+
+test('новогодний слой включается только с 15 декабря по 14 января', async () => {
+  const { inSeason } = await import('../site/js/winter.mjs');
+  for (const [m, d, on] of [[11, 14, false], [11, 15, true], [11, 31, true], [0, 1, true], [0, 14, true], [0, 15, false], [6, 1, false]]) assert.equal(inSeason(new Date(2027, m, d)), on, `${d}.${m + 1}`);
+});
