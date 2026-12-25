@@ -1,13 +1,13 @@
-// Новогоднее настроение: снег и два 3D-снеговика, Пухлик и Длинный: бегают, прыгают, танцуют и кидаются снежками.
-// Кадры — листы 8×6 в /media/winter, рендер из модели Blender: scripts/winter.
+// Новогоднее настроение: снег и два щенка сиба-ину (рыжий и чёрный): бегают, прыгают, танцуют и кидаются снежками.
+// Кадры — листы 8×6 в /media/winter, рендер в Blender: scripts/winter/shiba.py.
 // Холст поверх страницы не ловит клики. Кнопка-снежинка выключает анимацию (запоминается в localStorage).
 // Сезон — с 15 декабря по 14 января (каждый год сам). При reduced-motion остаётся только полоса с отсчётом, во время самой игры X2 слой прячется.
 const KEY = 'italon-winter-off';
 const G = 900;                 // «гравитация» снежка и прыжка, px/с²
-// [первый кадр, число кадров, кадров в секунду] — порядок задан в scripts/winter/render.py
+// [первый кадр, число кадров, кадров в секунду] — порядок задан в scripts/winter/shiba.py
 const ANIM = { run: [0, 10, 15], throw: [10, 8, 13], hit: [18, 8, 7], jump: [26, 4, 0], laugh: [30, 8, 11], dance: [38, 10, 11] };
 const RELEASE = 5;              // кадр броска, с которого снежок уже летит
-const GROUND = 0.42 / 4.9;      // высота земли над низом кадра
+const GROUND = 0.3 / 3.9;       // высота земли над низом кадра
 
 export function inSeason(d = new Date()) {
   return (d.getMonth() === 11 && d.getDate() >= 15) || (d.getMonth() === 0 && d.getDate() <= 14);
@@ -77,14 +77,14 @@ function start() {
   resize(); addEventListener('resize', resize);
 
   const small = Math.min(W, H) < 700;
-  const cell = small ? 116 : 180;        // сторона кадра на экране; сам снеговик — около 2/3
+  const cell = small ? 112 : 172;        // сторона кадра на экране; сам щенок — около 2/3
   const sheets = ['a', 'b'].map(n => { const img = new Image(); img.src = `${document.documentElement.dataset.root || './'}media/winter/${n}${small ? '-s' : ''}.webp`; return img; });
   const rnd = (a, b) => a + Math.random() * (b - a);
   const flakes = Array.from({ length: small ? 35 : 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: rnd(1, 3.2), v: rnd(18, 48), p: rnd(0, 6) }));
   // выбегают из-за краёв экрана навстречу друг другу
-  const men = [0, 1].map(i => ({ x: i ? W + cell / 2 : -cell / 2, y: 0, vy: 0, dir: i ? -1 : 1, speed: (small ? 85 : 150) * (i ? 1.12 : 1), act: 'run', t: i * 0.3, left: rnd(1.5, 2.5), thrown: false }));
+  const dogs = [0, 1].map(i => ({ x: i ? W + cell / 2 : -cell / 2, y: 0, vy: 0, dir: i ? -1 : 1, speed: (small ? 110 : 200) * (i ? 1.12 : 1), act: 'run', t: i * 0.3, left: rnd(1.5, 2.5), thrown: false }));
   const balls = [], puffs = [];
-  let lift = 0;                          // панели внизу (цена и меню Lab на телефоне, cookie): снеговики бегают над ними
+  let lift = 0;                          // панели внизу (цена и меню Lab на телефоне, cookie): щенки бегают над ними
   const ground = () => H - 4 - lift;
   const set = (m, act, left) => { m.act = act; m.t = 0; m.left = left; m.thrown = false; };
   const face = (m, o) => { m.dir = Math.sign(o.x - m.x) || 1; };
@@ -92,7 +92,7 @@ function start() {
   const throwAt = (a, b) => {
     const T = Math.min(1.3, Math.max(0.55, Math.abs(b.x - a.x) / 480));
     const tx = b.x + (b.act === 'run' ? b.dir * b.speed * T : 0) + rnd(-0.4, 0.4) * cell;   // упреждение и промахи
-    const x0 = a.x + a.dir * cell * 0.2, y0 = ground() - a.y - cell * 0.45, ty = ground() - cell * 0.35;
+    const x0 = a.x + a.dir * cell * 0.28, y0 = ground() - a.y - cell * 0.5, ty = ground() - cell * 0.32;
     balls.push({ x: x0, y: y0, vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * G * T * T) / T, from: a, target: b });
   };
   const puff = (x, y, n) => { for (let i = 0; i < n; i++) puffs.push({ x, y, r: rnd(1.5, small ? 3 : 5), vx: rnd(-130, 130), vy: rnd(-190, 20), life: 0.7 }); };
@@ -112,8 +112,8 @@ function start() {
       f.y += f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 10 * dt;
       if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
     }
-    men.forEach((m, i) => {
-      const o = men[1 - i];
+    dogs.forEach((m, i) => {
+      const o = dogs[1 - i];
       m.t += dt; m.left -= dt;
       if (m.act === 'run' || m.act === 'jump') m.x += m.dir * m.speed * dt;
       if (m.x < cell * 0.4) m.dir = 1; else if (m.x > W - cell * 0.4) m.dir = -1;
@@ -128,7 +128,7 @@ function start() {
     });
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i], m = b.target; b.vy += G * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-      if (Math.hypot(b.x - m.x, (b.y - (ground() - m.y - cell * 0.35)) * 0.7) < cell * 0.2) {
+      if (Math.hypot(b.x - m.x, (b.y - (ground() - m.y - cell * 0.32)) * 0.7) < cell * 0.2) {
         puff(b.x, b.y, 18); balls.splice(i, 1); m.y = 0; m.dir = -Math.sign(b.vx) || 1; set(m, 'hit', 8 / 7);
         if (b.from.act !== 'jump' && b.from.act !== 'hit') set(b.from, 'laugh', 1.6);
       } else if (b.y > ground()) { puff(b.x, ground(), 8); balls.splice(i, 1); }
@@ -139,13 +139,13 @@ function start() {
     }
   };
 
-  const snowman = (m, i) => {
+  const drawDog = (m, i) => {
     const img = sheets[i]; if (!img.complete || !img.naturalWidth) return;   // листы ещё едут — пока только снег
     const [first, count, fps] = ANIM[m.act], s = img.naturalWidth / 8;
     const f = first + (m.act === 'jump' ? (m.left < 1 ? 3 : m.t <= 0.12 ? 0 : m.vy > 0 ? 1 : 2) : m.act === 'throw' || m.act === 'hit' ? Math.min(count - 1, Math.floor(m.t * fps)) : Math.floor(m.t * fps) % count);
     const near = Math.max(0.35, 1 - m.y / (cell * 1.5));                      // тень тает в прыжке
-    ctx.fillStyle = `rgba(40,60,85,${0.16 * near})`; ctx.beginPath(); ctx.ellipse(m.x, ground() - 2, cell * 0.2 * near, cell * 0.03 * near, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.translate(m.x, ground() - m.y + cell * GROUND); ctx.scale(m.dir, 1);   // в кадрах снеговики смотрят вправо
+    ctx.fillStyle = `rgba(40,60,85,${0.16 * near})`; ctx.beginPath(); ctx.ellipse(m.x, ground() - 2, cell * 0.27 * near, cell * 0.03 * near, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(m.x, ground() - m.y + cell * GROUND); ctx.scale(m.dir, 1);   // в кадрах щенки смотрят вправо
     ctx.drawImage(img, f % 8 * s, Math.floor(f / 8) * s, s, s, -cell / 2, -cell, cell, cell);
     ctx.restore();
   };
@@ -155,7 +155,7 @@ function start() {
     if (document.querySelector('.x2-game__stage.is-live')) return;             // идёт игра — не мешаем
     ctx.fillStyle = '#d3e0ec';               // голубоватый — снег виден и на белом фоне, и на фото
     for (const f of flakes) { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
-    men.forEach(snowman);
+    dogs.forEach(drawDog);
     ctx.fillStyle = '#eef4fa'; ctx.strokeStyle = '#a9bccd'; ctx.lineWidth = 1;
     for (const b of balls) { ctx.beginPath(); ctx.arc(b.x, b.y, cell * 0.045, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     for (const p of puffs) { ctx.globalAlpha = Math.max(0, p.life / 0.7); ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }

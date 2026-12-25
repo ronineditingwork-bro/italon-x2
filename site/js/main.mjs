@@ -83,7 +83,7 @@ if (['home', 'collections', 'x2', 'inspiration'].includes(html.dataset.page)) {
   import('./motion.mjs').then(({ init }) => init({ preview: html.dataset.preview === 'motion' }))
     .catch(error => console.warn('Optional editorial animation disabled:', error));
 }
-// новогодний слой на всех страницах (15 декабря — 14 января): отсчёт до Нового года, снег и снеговики
+// новогодний слой на всех страницах (15 декабря — 14 января): отсчёт до Нового года, снег и щенки
 import('./winter.mjs').then(({ init, inSeason }) => { if (inSeason()) init({ animate: !reducedMotion() }); }).catch(error => console.warn('Winter layer disabled:', error));
 // восстановление из bfcache: закрыть открытые диалоги-оверлеи
 window.addEventListener('pageshow', event => { if (event.persisted) for (const d of $$('dialog[open]')) d.close(); });
